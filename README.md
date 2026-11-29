@@ -1,7 +1,8 @@
 > **CultureReset fork of [CopilotKit/OpenBot](https://github.com/CopilotKit/OpenBot).** Open-source AI coworkers that each get their own browser, files and tools, with every action decided before it happens and recorded after.
 >
 > - **Why it is here:** saved to study how OpenBot gives each agent its own computer and gates its actions, for the design of NODE's agents.
-> - **Does anything run from it:** no. `main` is upstream as of release v0.0.15; the `backup/local-20261111` branch holds local configuration experiments saved on November 11, 2026.
+> - **CultureReset change on `main` (Nov 12, 2026):** a `local` storage mode. Upstream refuses to start without the vendor's hosted thread service; with nothing configured, this fork keeps threads, messages and the run lock in the deployment's own PostgreSQL (`server/src/config.ts`, `copilot.ts`, `local-thread-lock.ts`, `local-transcript.ts`), so it can run entirely on the owner's box. The hosted mode is unchanged, and a half-configured hosted setup still fails loudly. Otherwise `main` is upstream as of release v0.0.15.
+> - **Does anything run from it:** nothing in the repo shows a deployment. It is reference code for gated, recorded agent actions; it is not wired to Paperclip, Jarvis or the phone. The `backup/local-20261111` branch holds earlier local configuration experiments.
 > - **License:** MIT, from upstream. Report issues and get updates [upstream](https://github.com/CopilotKit/OpenBot).
 >
 > Upstream's README follows unchanged.
