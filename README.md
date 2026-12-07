@@ -1,10 +1,36 @@
-> **CultureReset fork of [CopilotKit/OpenBot](https://github.com/CopilotKit/OpenBot).** Open-source AI coworkers that each get their own browser, files and tools, with every action decided before it happens and recorded after.
->
-> - **Why it is here:** saved to study how OpenBot gives each agent its own computer and gates its actions, for the design of NODE's agents.
-> - **Does anything run from it:** no. `main` is upstream as of release v0.0.15; the `backup/local-20261111` branch holds local configuration experiments saved on November 11, 2026.
-> - **License:** MIT, from upstream. Report issues and get updates [upstream](https://github.com/CopilotKit/OpenBot).
->
-> Upstream's README follows unchanged.
+## About this copy (CultureReset)
+
+This is CultureReset's fork of **[CopilotKit/OpenBot](https://github.com/CopilotKit/OpenBot)** (default branch `main`). Upstream describes itself as: Open-source AI coworkers that each get their own browser, files and tools, with every action decided before it happens and recorded after.
+
+- **Why it is here:** Saved to study how OpenBot gives each agent its own computer and gates its actions, for the design of NODE's agents.
+- **Does anything run from it:** No. Note that the earlier note at the top of this README said `main` was plain upstream; that is no longer true, because commit `506c6f9` (below) changed server code on `main` on 2026-11-12.
+- **Sync state:** This copy branched from upstream commit `50c4bc5` (2026-09-22). Upstream `main` now has 1750 commits that are not here, and this copy has 2 commit(s) that upstream does not have (checked 2026-12-07).
+- **License:** MIT, from upstream. For updates and issues, use [upstream](https://github.com/CopilotKit/OpenBot).
+
+### Changes made in this fork
+
+| Commit | Date | What it does |
+|---|---|---|
+| `f35bc78` | 2026-11-11 | Added a short CultureReset note to the top of this README. This section replaces it. |
+| `506c6f9` | 2026-11-12 | "server: local config, thread lock and transcript support". Makes CopilotKit's hosted Intelligence service optional so the server can boot without it: |
+
+Details of `506c6f9`:
+
+- `server/src/config.ts`: `RuntimeCapabilities` gains a second mode, `local`. In `runtimeCapabilities()`, if none of the three Intelligence settings are set the server now starts in `local` mode instead of throwing; if only some are set it still throws, with a clearer message.
+- `server/src/copilot.ts`: in `mountCopilotRuntime()` the Intelligence client is created only when configured. Without it, the runtime gets no `intelligence`/`licenseToken`/`runnerConnection`, and thread locks and history reads go to the two new local classes.
+- `server/src/local-thread-lock.ts` (new): `LocalThreadLock`, an in-memory per-conversation run lock with a TTL (`acquire` returns null on contention, `renew`, `release`, `busy`). Single-process only.
+- `server/src/local-transcript.ts` (new): `LocalTranscript`, described in its own header as "stage one". Threads exist in memory only and `getThreadMessages()` always returns an empty list, so in local mode conversation history is not stored or reloaded yet.
+
+### Gaps and risks in the fork changes
+
+- In `local` mode, conversation history is always empty (`LocalTranscript.getThreadMessages`) and threads and locks live in process memory, so they are lost on restart. The code says Postgres tables were the planned next step.
+- No tests were added for the local mode.
+
+### Other CultureReset branches
+
+These branches on this copy have CultureReset-style names. They are not the default branch and were not reviewed for this README: `backup/local-20261111`, `claude/repo-code-analysis-y4n1k7`, `docs/product-readme`, `sync/2026-12-06-0158`, `wip/steve-MS-7C02-20261113`.
+
+The upstream README follows unchanged.
 
 ---
 
