@@ -1,0 +1,79 @@
+diff --git a/server/src/config.ts b/server/src/config.ts
+index 4263ae402..902f96b63 100644
+--- a/server/src/config.ts
++++ b/server/src/config.ts
+@@ -31,11 +31,18 @@ import { type VoiceConfig, voiceConfig } from "./voice/config";
+ import { type WebBotAuth, webBotAuthFromEnv } from "./web-bot-auth";
+ 
+ export type RuntimeCapabilities = {
+-  mode: "intelligence";
+-  durableHistory: true;
++  mode: "intelligence" | "local";
++  durableHistory: boolean;
+   intelligence: IntelligenceSettings;
+ };
+ 
++/** LOCAL PATCH: placeholder settings for local mode; nothing ever connects to these addresses. */
++const LOCAL_INTELLIGENCE: IntelligenceSettings = {
++  apiUrl: "http://127.0.0.1:9",
++  gatewayWsUrl: "ws://127.0.0.1:9",
++  apiKey: "local-no-intelligence",
++};
++
+ /**
+  * The Intelligence contract. Three values are required; see runtimeCapabilities.
+  *
+@@ -1192,6 +1199,11 @@ function runtimeCapabilities(environment: Environment): RuntimeCapabilities {
+     .filter(([, value]) => !value)
+     .map(([name]) => name);
+ 
++  // LOCAL PATCH: with no Intelligence settings at all, run on the open-source CopilotKit SSE
++  // runtime with in-memory threads. No CopilotKit account or key is needed.
++  if (missing.length === 3) {
++    return { mode: "local", durableHistory: false, intelligence: LOCAL_INTELLIGENCE };
++  }
+   if (missing.length > 0) {
+     throw new Error(
+       `CopilotKit Intelligence is required and is not configured. Missing: ${missing.join(", ")}`,
+diff --git a/server/src/copilot.ts b/server/src/copilot.ts
+index ceb4dde15..7a862b1b3 100644
+--- a/server/src/copilot.ts
++++ b/server/src/copilot.ts
+@@ -14,6 +14,7 @@ import {
+   type CopilotKitIntelligence,
+   CopilotRuntime,
+   resolveModel,
++  InMemoryAgentRunner,
+ } from "@copilotkit/runtime/v2";
+ import { createCopilotHonoHandler } from "@copilotkit/runtime/v2/hono";
+ import {
+@@ -3205,8 +3206,11 @@ export function mountCopilotRuntime(
+       })
+     : undefined;
+ 
++  // LOCAL PATCH: local mode runs the open-source CopilotKit SSE runtime with in-memory threads.
++  const localMode = config.runtime.mode === "local";
+   const runtime = new CopilotRuntime({
+     // `mode` is inferred from the presence of `intelligence`; passing it is a type error.
++    ...(localMode ? { runner: new InMemoryAgentRunner() } : {}),
+     //
+     // identifyUser is NOT optional in practice. Threads and memory are scoped to the user it
+     // returns, so omitting it puts every person in the deployment in the same thread space and one
+@@ -3214,7 +3218,7 @@ export function mountCopilotRuntime(
+     identifyUser,
+     // The subclass, not the base: a thread nobody has run yet reads as empty rather than as a 500.
+     // See IntelligenceKnowingANewThread.
+-    intelligence: intelligenceClient,
++    ...(localMode ? {} : { intelligence: intelligenceClient }),
+     /*
+      * NO TITLE RUNS. On a thread's first run the runtime would name it by running the same Bot again
+      * on a title prompt, beside the person's run. On a harness that was a second run on the
+@@ -3225,7 +3229,7 @@ export function mountCopilotRuntime(
+      * whose title is optional and now empty for a conversation.
+      */
+     generateThreadNames: false,
+-    licenseToken: intelligence.licenseToken,
++    ...(localMode ? {} : { licenseToken: intelligence.licenseToken }),
+     // Carried on the events the runtime already sends, so OpenBot's traffic is separable from any
+     // other deployment's. Adds no events of its own.
+     telemetryProperties: {

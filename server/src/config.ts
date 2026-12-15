@@ -31,9 +31,16 @@ import { type VoiceConfig, voiceConfig } from "./voice/config";
 import { type WebBotAuth, webBotAuthFromEnv } from "./web-bot-auth";
 
 export type RuntimeCapabilities = {
-  mode: "intelligence";
-  durableHistory: true;
+  mode: "intelligence" | "local";
+  durableHistory: boolean;
   intelligence: IntelligenceSettings;
+};
+
+/** LOCAL PATCH: placeholder settings for local mode; nothing ever connects to these addresses. */
+const LOCAL_INTELLIGENCE: IntelligenceSettings = {
+  apiUrl: "http://127.0.0.1:9",
+  gatewayWsUrl: "ws://127.0.0.1:9",
+  apiKey: "local-no-intelligence",
 };
 
 /**
@@ -1192,6 +1199,11 @@ function runtimeCapabilities(environment: Environment): RuntimeCapabilities {
     .filter(([, value]) => !value)
     .map(([name]) => name);
 
+  // LOCAL PATCH: with no Intelligence settings at all, run on the open-source CopilotKit SSE
+  // runtime with in-memory threads. No CopilotKit account or key is needed.
+  if (missing.length === 3) {
+    return { mode: "local", durableHistory: false, intelligence: LOCAL_INTELLIGENCE };
+  }
   if (missing.length > 0) {
     throw new Error(
       `CopilotKit Intelligence is required and is not configured. Missing: ${missing.join(", ")}`,
