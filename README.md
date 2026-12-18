@@ -75,6 +75,10 @@ your own machine.
 > infrastructure, customize it into something that looks like your own product, and hand it back to you to
 > keep changing. [**Start the conversation**](https://copilotkit.ai/talk-to-an-engineer?ref=openbot_readme).
 
+## Where to find the code
+
+Follow a request from the interface in `app/` to `server/src/app.ts`. Agent handling lives in `server/src/agents/` and computer integration in `server/src/computer/`. The desktop client has its own tree in `desktop/`.
+
 ## What it is
 
 An agent platform that runs inside your own infrastructure. Docker Compose brings up every part of it, the data sits in your PostgreSQL, and the model is yours to choose: no model ships in the box, and an administrator supplies the credential, which is encrypted at rest and never logged.
